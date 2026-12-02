@@ -31,12 +31,12 @@
     html, body { width:100%; height:100%; height:100dvh; overflow:hidden; background:linear-gradient(var(--sk1),var(--sk2)); color:var(--cardfg); font-family:var(--sans-font); touch-action:manipulation; }
     button, input { font-family:var(--sans-font); }
 
-    #app { position:relative; width:100%; height:100%; max-width:680px; margin:0 auto; display:flex; flex-direction:column; overflow:hidden; }
+    #app { position:relative; width:100%; height:100vh; height:100dvh; max-width:680px; margin:0 auto; display:flex; flex-direction:column; overflow:hidden; }
 
     /* ---------- HUD atas ---------- */
     #top-hud { position:relative; z-index:12; padding:max(10px, env(safe-area-inset-top)) 10px 8px; display:flex; flex-direction:column; gap:7px; flex-shrink:0; }
     .hud-row { display:flex; align-items:center; justify-content:space-between; gap:7px; }
-    .hud-badge { display:inline-flex; align-items:center; gap:6px; background:var(--card); color:var(--cardfg); border:3px solid var(--line); padding:4px 10px; border-radius:999px; font-size:0.88rem; font-weight:700; box-shadow:0 3px 0 var(--tsh); white-space:nowrap; }
+    .hud-badge { display:inline-flex; align-items:center; gap:6px; background:var(--card); color:var(--cardfg); border:3px solid var(--line); padding:4px 10px; border-radius:999px; font-size:0.95rem; font-weight:700; box-shadow:0 3px 0 var(--tsh); white-space:nowrap; }
     #level-pill { background:linear-gradient(#ffd166,#f4a300); border-color:#c98400; color:#4a2a00; box-shadow:0 3px 0 #a86a00; }
     #hearts-display { letter-spacing:1px; font-size:0.9rem; }
     #score-display { color:#c26b00; }
@@ -51,30 +51,30 @@
     #slowmo-btn:disabled { cursor:default; }
 
     /* Monitor kod: skrin gelap berbingkai kayu supaya kod C jelas dibaca */
-    #code-monitor { background:#1d2433; border:4px solid var(--wood); border-radius:14px; padding:7px 10px; font-family:var(--mono-font); font-size:clamp(0.74rem, 2.4vw, 0.86rem); line-height:1.38; color:#f1f5f9; box-shadow:0 4px 0 var(--woodD); }
-    .monitor-header { display:flex; justify-content:space-between; align-items:center; gap:6px; font-family:var(--sans-font); font-size:0.72rem; font-weight:700; letter-spacing:0.03em; color:#7ee0c8; margin-bottom:3px; }
+    #code-monitor { background:#1d2433; border:4px solid var(--wood); border-radius:14px; padding:7px 10px; font-family:var(--mono-font); font-size:clamp(0.86rem, 3.5vw, 1.15rem); font-weight:600; line-height:1.4; color:#f1f5f9; box-shadow:0 4px 0 var(--woodD); }
+    .monitor-header { display:flex; justify-content:space-between; align-items:center; gap:6px; font-family:var(--sans-font); font-size:0.85rem; font-weight:700; letter-spacing:0.02em; color:#7ee0c8; margin-bottom:3px; }
     #combo-badge { white-space:nowrap; }
     #code-monitor pre { white-space:pre-wrap; word-break:break-word; font-family:var(--mono-font); }
 
     /* ---------- Arena ---------- */
     #arena-wrapper { position:relative; flex:1; width:100%; min-height:0; overflow:hidden; }
     #game-canvas { display:block; width:100%; height:100%; }
-    #feedback-toast { position:absolute; top:8px; left:50%; transform:translateX(-50%); width:92%; max-width:460px; background:#fff0ee; color:#7a1f1e; border:3px solid var(--red); box-shadow:0 4px 0 #a8302f; border-radius:16px; padding:8px 12px; font-size:0.9rem; font-weight:600; line-height:1.35; pointer-events:none; z-index:15; transition:opacity 0.22s ease, transform 0.22s ease; }
+    #feedback-toast { position:absolute; top:8px; left:50%; transform:translateX(-50%); width:92%; max-width:460px; background:#fff0ee; color:#7a1f1e; border:3px solid var(--red); box-shadow:0 4px 0 #a8302f; border-radius:16px; padding:8px 12px; font-size:1rem; font-weight:600; line-height:1.35; pointer-events:none; z-index:15; transition:opacity 0.22s ease, transform 0.22s ease; }
     #feedback-toast.hidden-toast { opacity:0; transform:translate(-50%, -10px); }
     #feedback-toast strong { color:#a8302f; }
     #feedback-toast code { font-family:var(--mono-font); font-weight:800; background:#ffd9d4; border-radius:6px; padding:0 5px; }
 
     /* ---------- 3 butang Gate ---------- */
     #gate-controls { position:relative; z-index:12; display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; padding:8px 10px max(12px, env(safe-area-inset-bottom)); flex-shrink:0; }
-    .gate-btn { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:72px; padding:8px 4px; border-radius:18px; border:3px solid rgba(0,0,0,.25); color:#fff; cursor:pointer; text-align:center; text-shadow:0 2px 0 rgba(0,0,0,.25); transition:transform 0.08s ease; }
+    .gate-btn { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:70px; padding:8px 4px; border-radius:18px; border:3px solid rgba(0,0,0,.25); color:#fff; cursor:pointer; text-align:center; text-shadow:0 2px 0 rgba(0,0,0,.25); transition:transform 0.08s ease; }
     .gate-btn:active, .gate-btn.active-press { transform:translateY(4px); }
     .gate-btn.gate-0 { background:linear-gradient(#5fe3c4,#17a589); box-shadow:0 5px 0 #0e6e5b; }
     .gate-btn.gate-1 { background:linear-gradient(#ffd166,#f4a300); box-shadow:0 5px 0 #a86a00; }
     .gate-btn.gate-2 { background:linear-gradient(#c99bff,#8e5bd6); box-shadow:0 5px 0 #5a2f9a; }
     .gate-btn.active-press { box-shadow:0 1px 0 rgba(0,0,0,.35); }
-    .gate-key-hint { font-size:0.66rem; font-weight:700; opacity:0.85; margin-bottom:2px; }
-    .gate-main-label { font-family:var(--mono-font); font-size:clamp(0.86rem, 2.9vw, 1.05rem); font-weight:800; line-height:1.15; word-break:break-word; }
-    .gate-sub-label { font-size:0.72rem; font-weight:600; margin-top:2px; line-height:1.1; opacity:.95; }
+    .gate-key-hint { font-size:0.72rem; font-weight:700; opacity:0.85; margin-bottom:2px; }
+    .gate-main-label { font-family:var(--mono-font); font-size:clamp(1rem, 3.8vw, 1.25rem); font-weight:800; line-height:1.15; word-break:break-word; }
+    .gate-sub-label { font-size:0.85rem; font-weight:600; margin-top:2px; line-height:1.1; opacity:.95; }
 
     /* ---------- Kad menu / nota / keputusan ---------- */
     .modal-overlay { position:absolute; inset:0; z-index:30; background:rgba(20,30,60,.18); display:flex; padding:14px; overflow-y:auto; touch-action:pan-y; }
@@ -119,6 +119,15 @@
     body.dark .tema button.on { background:#5a4220; color:#ffe9b0; }
     .hakcipta { font-size:0.75rem; font-weight:500; opacity:.75; margin-top:12px; line-height:1.45; }
     .hidden { display:none !important; }
+    @media (max-width: 420px) {
+      .hud-row { gap:5px; }
+      .hud-badge { padding:3px 8px; font-size:0.82rem; }
+      #hearts-display { font-size:0.75rem; letter-spacing:0; }
+      .icon-btn { width:34px; height:34px; font-size:0.9rem; }
+      #slowmo-btn { font-size:0.75rem; padding:5px 9px; }
+      .monitor-header { font-size:0.75rem; }
+      .gate-btn { min-height:64px; }
+    }
     @keyframes popIn { from { opacity:0; transform:scale(0.88); } to { opacity:1; transform:scale(1); } }
     @keyframes pulseGlow { 0%, 100% { transform:scale(1); } 50% { transform:scale(1.05); } }
   </style>
@@ -955,7 +964,8 @@
         const wave = lvl.waves[waveIdx];
 
         monitorTopicLabel.textContent = wave.monitorTitle;
-        monitorCodeText.textContent = wave.monitorCode;
+        // Skrin sempit: buang ruang lajur berlebihan sebelum "->" supaya baris tidak pecah dua
+        monitorCodeText.textContent = window.innerWidth < 520 ? wave.monitorCode.replace(/ {2,}->/g, " ->") : wave.monitorCode;
 
         wave.gates.forEach((g, i) => {
           gateMainLabels[i].textContent = g.main;
@@ -1028,7 +1038,7 @@
       function spawnChip() {
         const q = drawNextQuestion();
         // Lebar cip mengikut panjang teks
-        const chipW = Math.min(cw - 36, Math.max(138, q.chip.length * 12 + 44));
+        const chipW = Math.min(cw - 36, Math.max(150, q.chip.length * 13 + 48));
         const margin = chipW * 0.5 + 18;
         const x = margin + Math.random() * Math.max(10, cw - margin * 2);
 
@@ -1036,7 +1046,7 @@
           x,
           y: -28,
           w: chipW,
-          h: 44,
+          h: 50,
           text: q.chip,
           ans: q.ans,
           exp: q.exp,
@@ -1702,7 +1712,7 @@
 
           // Teks Kod C pada Cip
           ctx.fillStyle = "#3b2414";
-          ctx.font = `800 ${c.text.length > 14 ? 13 : 15}px Consolas, "Courier New", monospace`;
+          ctx.font = `800 ${c.text.length > 14 ? 16 : 19}px Consolas, "Courier New", monospace`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(c.text, 0, 1);
@@ -1857,6 +1867,7 @@
       });
 
       window.addEventListener("resize", resizeCanvas);
+      window.addEventListener("muat-skrin", resizeCanvas);
 
       /* ----------------------------------------------------------------------
          10. GELUNG ANIMASI UTAMA
@@ -1893,6 +1904,17 @@
       document.getElementById("inKelas").value = localStorage.getItem("cgame-kelas") || "";
     } catch (e) {} })();
     document.getElementById("inKelas").addEventListener("input", e => { const v = e.target.value.toUpperCase().replace(/\s+/g, ""); if (v !== e.target.value) e.target.value = v; });
+    /* Telefon: ketinggian 100vh termasuk bar pelayar, jadi butang Gate terpotong.
+       Guna ketinggian sebenar yang kelihatan (innerHeight / visualViewport). */
+    function muatSkrin() {
+      const h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+      document.getElementById("app").style.height = Math.round(h) + "px";
+      window.dispatchEvent(new Event("muat-skrin"));
+    }
+    window.addEventListener("resize", muatSkrin);
+    window.addEventListener("orientationchange", () => setTimeout(muatSkrin, 250));
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", muatSkrin);
+    muatSkrin();
     function pasangHub(url) { document.querySelectorAll("[data-hub]").forEach(a => { a.href = url; a.target = "_top"; a.style.display = "block"; }); }
   </script>
 <script>pasangHub("./");</script>
