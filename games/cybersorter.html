@@ -1,0 +1,1900 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Cyber Sorter — C Programming Learning Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================================
+       TEMA KARTUN GAME HUB (sama dengan C Rush, Pemburu Bug, Flappy C)
+       Lalai = Cerah (siang). body.dark = Gelap (malam). Pilihan dikongsi: localStorage "cgame-tema".
+       ========================================================================== */
+    body {
+      --sk1:#4fb6f2; --sk2:#bfe9ff;
+      --card:#fff8ea; --cardfg:#3b2414; --line:#e2c79a; --tile:#ffffff; --tsh:#d4b483;
+      --soft:#fff1d6; --softfg:#5a3a1e; --wood:#8b5a2b; --woodD:#5a3416;
+      --text-main:#3b2414; --text-muted:#7a5a3a;
+      --cyan:#17a589; --amber:#f4a300; --purple:#8e5bd6; --red:#e9504f; --green:#34b74a;
+      --mono-font:Consolas,"Courier New",monospace;
+      --sans-font:"Fredoka","Baloo 2","Segoe UI",Roboto,Arial,sans-serif;
+    }
+    body.dark {
+      --sk1:#0d1b3d; --sk2:#2b3f78;
+      --card:#2a2236; --cardfg:#f6ead8; --line:#5b4a6e; --tile:#3a3048; --tsh:#1c1626;
+      --soft:#3a3048; --softfg:#f0dcc0; --text-main:#f6ead8; --text-muted:#cbb9a2;
+    }
+    * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+    html, body { width:100%; height:100%; height:100dvh; overflow:hidden; background:linear-gradient(var(--sk1),var(--sk2)); color:var(--cardfg); font-family:var(--sans-font); touch-action:manipulation; }
+    button, input { font-family:var(--sans-font); }
+
+    #app { position:relative; width:100%; height:100%; max-width:680px; margin:0 auto; display:flex; flex-direction:column; overflow:hidden; }
+
+    /* ---------- HUD atas ---------- */
+    #top-hud { position:relative; z-index:12; padding:max(10px, env(safe-area-inset-top)) 10px 8px; display:flex; flex-direction:column; gap:7px; flex-shrink:0; }
+    .hud-row { display:flex; align-items:center; justify-content:space-between; gap:7px; }
+    .hud-badge { display:inline-flex; align-items:center; gap:6px; background:var(--card); color:var(--cardfg); border:3px solid var(--line); padding:4px 10px; border-radius:999px; font-size:0.88rem; font-weight:700; box-shadow:0 3px 0 var(--tsh); white-space:nowrap; }
+    #level-pill { background:linear-gradient(#ffd166,#f4a300); border-color:#c98400; color:#4a2a00; box-shadow:0 3px 0 #a86a00; }
+    #hearts-display { letter-spacing:1px; font-size:0.9rem; }
+    #score-display { color:#c26b00; }
+    body.dark #score-display { color:#ffd166; }
+    .icon-btn { width:40px; height:40px; border-radius:50%; border:3px solid var(--line); background:var(--card); color:var(--cardfg); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; font-size:1.05rem; box-shadow:0 3px 0 var(--tsh); flex-shrink:0; }
+    .icon-btn:active { transform:translateY(2px); box-shadow:0 1px 0 var(--tsh); }
+
+    .progress-wrap { flex:1; height:16px; background:var(--card); border:3px solid var(--line); border-radius:999px; overflow:hidden; position:relative; box-shadow:0 3px 0 var(--tsh); }
+    #wave-progress-bar { height:100%; width:0%; background:repeating-linear-gradient(45deg,#6fe07a 0 10px,#34b74a 10px 20px); transition:width 0.25s ease; }
+    #slowmo-btn { display:inline-flex; align-items:center; gap:5px; padding:6px 12px; border-radius:999px; font-size:0.82rem; font-weight:700; border:3px solid var(--line); background:var(--card); color:var(--text-muted); cursor:pointer; white-space:nowrap; box-shadow:0 3px 0 var(--tsh); }
+    #slowmo-btn.ready { background:linear-gradient(#c99bff,#8e5bd6); border-color:#6b3fb0; color:#fff; box-shadow:0 4px 0 #5a2f9a; animation:pulseGlow 1.3s infinite; }
+    #slowmo-btn:disabled { cursor:default; }
+
+    /* Monitor kod: skrin gelap berbingkai kayu supaya kod C jelas dibaca */
+    #code-monitor { background:#1d2433; border:4px solid var(--wood); border-radius:14px; padding:7px 10px; font-family:var(--mono-font); font-size:clamp(0.74rem, 2.4vw, 0.86rem); line-height:1.38; color:#f1f5f9; box-shadow:0 4px 0 var(--woodD); }
+    .monitor-header { display:flex; justify-content:space-between; align-items:center; gap:6px; font-family:var(--sans-font); font-size:0.72rem; font-weight:700; letter-spacing:0.03em; color:#7ee0c8; margin-bottom:3px; }
+    #combo-badge { white-space:nowrap; }
+    #code-monitor pre { white-space:pre-wrap; word-break:break-word; font-family:var(--mono-font); }
+
+    /* ---------- Arena ---------- */
+    #arena-wrapper { position:relative; flex:1; width:100%; min-height:0; overflow:hidden; }
+    #game-canvas { display:block; width:100%; height:100%; }
+    #feedback-toast { position:absolute; top:8px; left:50%; transform:translateX(-50%); width:92%; max-width:460px; background:#fff0ee; color:#7a1f1e; border:3px solid var(--red); box-shadow:0 4px 0 #a8302f; border-radius:16px; padding:8px 12px; font-size:0.9rem; font-weight:600; line-height:1.35; pointer-events:none; z-index:15; transition:opacity 0.22s ease, transform 0.22s ease; }
+    #feedback-toast.hidden-toast { opacity:0; transform:translate(-50%, -10px); }
+    #feedback-toast strong { color:#a8302f; }
+    #feedback-toast code { font-family:var(--mono-font); font-weight:800; background:#ffd9d4; border-radius:6px; padding:0 5px; }
+
+    /* ---------- 3 butang Gate ---------- */
+    #gate-controls { position:relative; z-index:12; display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; padding:8px 10px max(12px, env(safe-area-inset-bottom)); flex-shrink:0; }
+    .gate-btn { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:72px; padding:8px 4px; border-radius:18px; border:3px solid rgba(0,0,0,.25); color:#fff; cursor:pointer; text-align:center; text-shadow:0 2px 0 rgba(0,0,0,.25); transition:transform 0.08s ease; }
+    .gate-btn:active, .gate-btn.active-press { transform:translateY(4px); }
+    .gate-btn.gate-0 { background:linear-gradient(#5fe3c4,#17a589); box-shadow:0 5px 0 #0e6e5b; }
+    .gate-btn.gate-1 { background:linear-gradient(#ffd166,#f4a300); box-shadow:0 5px 0 #a86a00; }
+    .gate-btn.gate-2 { background:linear-gradient(#c99bff,#8e5bd6); box-shadow:0 5px 0 #5a2f9a; }
+    .gate-btn.active-press { box-shadow:0 1px 0 rgba(0,0,0,.35); }
+    .gate-key-hint { font-size:0.66rem; font-weight:700; opacity:0.85; margin-bottom:2px; }
+    .gate-main-label { font-family:var(--mono-font); font-size:clamp(0.86rem, 2.9vw, 1.05rem); font-weight:800; line-height:1.15; word-break:break-word; }
+    .gate-sub-label { font-size:0.72rem; font-weight:600; margin-top:2px; line-height:1.1; opacity:.95; }
+
+    /* ---------- Kad menu / nota / keputusan ---------- */
+    .modal-overlay { position:absolute; inset:0; z-index:30; background:rgba(20,30,60,.18); display:flex; padding:14px; overflow-y:auto; touch-action:pan-y; }
+    body.dark .modal-overlay { background:rgba(5,8,25,.45); }
+    .cyber-card { position:relative; width:100%; max-width:470px; margin:auto; background:var(--card); color:var(--cardfg); border:4px solid var(--wood); border-radius:26px; padding:18px 18px 14px; box-shadow:0 7px 0 var(--woodD), 0 16px 30px rgba(0,0,0,.25); animation:popIn 0.35s cubic-bezier(.18,.89,.32,1.28); text-align:center; }
+    .brand-tag { display:inline-block; font-size:0.8rem; font-weight:700; color:#fff; background:var(--red); padding:4px 12px; border-radius:10px; box-shadow:0 3px 0 #a8302f; margin-bottom:10px; }
+    .sign { display:inline-block; background:linear-gradient(#c98a4b,#9c6230); border:4px solid #5a3416; border-radius:16px; padding:6px 20px 8px; box-shadow:0 6px 0 #5a3416, inset 0 3px 0 rgba(255,255,255,.25); transform:rotate(-1.5deg); margin:2px 0 12px; }
+    .cyber-title { font-size:clamp(1.5rem, 6vw, 2rem); font-weight:700; line-height:1.12; color:#ffd84a; -webkit-text-stroke:2.5px #7a3b00; paint-order:stroke fill; text-shadow:0 4px 0 #7a3b00; }
+    h2.cyber-title.plain { color:var(--cardfg); -webkit-text-stroke:0; text-shadow:none; margin-bottom:6px; }
+    .cyber-subtitle { font-size:0.95rem; color:var(--text-muted); line-height:1.42; margin-bottom:12px; font-weight:500; }
+    .mode-tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+    .tab-btn { padding:9px 8px; border-radius:14px; background:var(--tile); color:var(--cardfg); border:3px solid var(--line); box-shadow:0 3px 0 var(--tsh); font-size:0.9rem; font-weight:700; cursor:pointer; }
+    .tab-btn.active { background:#ffe9b0; border-color:#f4a300; color:#3b2414; }
+    body.dark .tab-btn.active { background:#5a4220; color:#ffe9b0; }
+    .stats-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
+    .stat-box { background:var(--tile); border:2px solid var(--line); border-radius:14px; padding:8px; text-align:center; box-shadow:0 3px 0 var(--tsh); }
+    .stat-label { font-size:0.78rem; font-weight:600; color:var(--text-muted); }
+    .stat-val { font-size:1.5rem; font-weight:700; color:var(--amber); margin-top:1px; }
+    .topic-list { display:flex; flex-direction:column; gap:8px; margin-bottom:12px; }
+    .topic-item { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; background:var(--tile); border:3px solid var(--line); border-radius:16px; cursor:pointer; text-align:left; color:var(--cardfg); box-shadow:0 3px 0 var(--tsh); }
+    .topic-item:active { transform:translateY(2px); }
+    .topic-num { font-size:0.8rem; font-weight:700; color:#fff; background:var(--green); padding:4px 8px; border-radius:9px; flex-shrink:0; box-shadow:0 2px 0 #1f7a2e; }
+    .topic-info { flex:1; }
+    .topic-title { font-size:0.95rem; font-weight:700; }
+    .topic-desc { font-size:0.76rem; color:var(--text-muted); margin-top:2px; }
+    .tip-list { display:flex; flex-direction:column; gap:9px; margin:12px 0 16px; text-align:left; }
+    .tip-card-item { background:var(--soft); color:var(--softfg); border:2px solid var(--line); border-left:6px solid var(--amber); border-radius:12px; padding:9px 12px; font-size:0.92rem; line-height:1.45; text-align:left; }
+    .tip-card-item code { font-family:var(--mono-font); background:#fff; color:#3b2414; border:1.5px solid #3b2414; padding:0 5px; border-radius:6px; font-weight:700; }
+    .btn-cyber { width:100%; padding:14px 18px; border:none; border-radius:18px; font-size:1.2rem; font-weight:700; color:#fff; background:linear-gradient(#6fe07a,#34b74a); box-shadow:0 6px 0 #1f7a2e; text-shadow:0 2px 0 rgba(0,0,0,.25); cursor:pointer; }
+    .btn-cyber:active { transform:translateY(5px); box-shadow:0 1px 0 #1f7a2e; }
+    .btn-secondary { width:100%; margin-top:10px; padding:11px 16px; border-radius:16px; border:3px solid var(--line); background:var(--tile); color:var(--cardfg); font-size:1rem; font-weight:700; cursor:pointer; box-shadow:0 4px 0 var(--tsh); }
+    .controls-footnote { margin-top:10px; font-size:0.8rem; color:var(--text-muted); text-align:center; line-height:1.45; }
+    .pemain input { display:block; width:100%; font-size:17px; font-weight:500; padding:11px 16px; border-radius:16px; border:3px solid #f4a300; background:var(--tile); color:var(--cardfg); margin-bottom:9px; outline:none; user-select:text; -webkit-user-select:text; }
+    .pemain input::placeholder { color:#a08a70; }
+    .pemain input:focus { border-color:var(--green); }
+    #err { color:var(--red); font-size:0.88rem; font-weight:700; min-height:16px; margin:-3px 0 8px; }
+    #sendStatus { font-size:0.9rem; font-weight:700; margin:0 0 10px; min-height:18px; }
+    .hublink { display:none; margin-top:12px; color:#2f8fe0; font-weight:700; text-decoration:none; font-size:1rem; }
+    .tema { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+    .tema button { min-height:44px; border-radius:16px; font-size:1rem; font-weight:700; background:var(--tile); color:var(--cardfg); border:3px solid var(--line); box-shadow:0 4px 0 var(--tsh); cursor:pointer; }
+    .tema button.on { background:#ffe9b0; border-color:#f4a300; color:#3b2414; }
+    body.dark .tema button.on { background:#5a4220; color:#ffe9b0; }
+    .hakcipta { font-size:0.75rem; font-weight:500; opacity:.75; margin-top:12px; line-height:1.45; }
+    .hidden { display:none !important; }
+    @keyframes popIn { from { opacity:0; transform:scale(0.88); } to { opacity:1; transform:scale(1); } }
+    @keyframes pulseGlow { 0%, 100% { transform:scale(1); } 50% { transform:scale(1.05); } }
+  </style>
+</head>
+<body>
+
+  <div id="app">
+    <!-- ====================================================================
+         BAHAGIAN 1: HUD ATAS & MONITOR KOD C
+         ==================================================================== -->
+    <header id="top-hud" class="hidden">
+      <div class="hud-row">
+        <div class="hud-badge" id="level-pill">LVL 1</div>
+        <div class="hud-badge" id="hearts-display" title="Nyawa C-Bot">❤️❤️❤️❤️</div>
+        <div class="hud-badge" id="score-display">0 PTS</div>
+        <button id="sound-toggle-btn" class="icon-btn" type="button" title="Bunyi Hidup/Senyap">🔊</button>
+        <button id="menu-return-btn" class="icon-btn" type="button" title="Kembali ke Menu">🏠</button>
+      </div>
+
+      <div class="hud-row">
+        <div class="progress-wrap" title="Kemajuan Tahap Semasa">
+          <div id="wave-progress-bar"></div>
+        </div>
+        <button id="slowmo-btn" type="button" disabled>🐞 Slow-Mo (0/4)</button>
+      </div>
+
+      <!-- Monitor Kod Kontekstual ( memaparkan petikan kod C atau arahan gelombang ) -->
+      <div id="code-monitor">
+        <div class="monitor-header">
+          <span id="monitor-topic-label">TOPIK 2.0: DATA TYPES</span>
+          <span id="combo-badge">COMBO x1</span>
+        </div>
+        <pre id="monitor-code-text">// Suaikan cip data yang jatuh ke Gate yang tepat!</pre>
+      </div>
+    </header>
+
+    <!-- ====================================================================
+         BAHAGIAN 2: ARENA KANVAS (C-BOT, CIP DATA & PANCARAN LASER)
+         ==================================================================== -->
+    <main id="arena-wrapper">
+      <canvas id="game-canvas"></canvas>
+      <div id="feedback-toast" class="hidden-toast"></div>
+    </main>
+
+    <!-- ====================================================================
+         BAHAGIAN 3: 3 BUTANG GATE PENYIHIR LASER (MESRA SENTUHAN & KEKUNCI)
+         ==================================================================== -->
+    <footer id="gate-controls" class="hidden">
+      <button class="gate-btn gate-0" id="gate-btn-0" type="button">
+        <span class="gate-key-hint">[1 / A / ◀]</span>
+        <span class="gate-main-label" id="gate-main-0">int (%d)</span>
+        <span class="gate-sub-label" id="gate-sub-0">Nombor Bulat</span>
+      </button>
+      <button class="gate-btn gate-1" id="gate-btn-1" type="button">
+        <span class="gate-key-hint">[2 / S / ▼]</span>
+        <span class="gate-main-label" id="gate-main-1">float (%f)</span>
+        <span class="gate-sub-label" id="gate-sub-1">Perpuluhan</span>
+      </button>
+      <button class="gate-btn gate-2" id="gate-btn-2" type="button">
+        <span class="gate-key-hint">[3 / D / ▶]</span>
+        <span class="gate-main-label" id="gate-main-2">char (%c)</span>
+        <span class="gate-sub-label" id="gate-sub-2">Satu Aksara</span>
+      </button>
+    </footer>
+
+    <!-- ====================================================================
+         MODAL 1: MENU UTAMA (MOD KEMPEN 1-5 & MOD LATIHAN TOPIK SILIBUS)
+         ==================================================================== -->
+    <section id="menu-modal" class="modal-overlay">
+      <div class="cyber-card">
+        <span class="brand-tag">🏭 Kilang Kod C · Sisih · Tembak · Juara C!</span><br>
+        <div class="sign"><h1 class="cyber-title">CYBER SORTER</h1></div>
+        <p class="cyber-subtitle">
+          Bantu <strong>C-Bot</strong> menyisih cip data menggunakan pancaran laser mengikut peraturan bahasa pengaturcaraan C! Mudah pada permulaan, semakin mencabar setiap tahap.
+        </p>
+
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="stat-label">Skor Tertinggi</div>
+            <div class="stat-val" id="menu-high-score">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Tahap Terbaik</div>
+            <div class="stat-val" id="menu-best-level">LVL 1</div>
+          </div>
+        </div>
+
+        <div class="pemain">
+          <input id="inNama" placeholder="Nama penuh" maxlength="60" autocomplete="name" aria-label="Nama penuh">
+          <input id="inKelas" placeholder="Kelas (cth: DEP2A)" maxlength="20" autocomplete="off" autocapitalize="characters" aria-label="Kelas">
+          <div id="err"></div>
+        </div>
+
+        <div class="mode-tabs">
+          <button id="tab-campaign" class="tab-btn active" type="button">🚀 Mod Kempen (Lvl 1-5)</button>
+          <button id="tab-practice" class="tab-btn" type="button">📚 Latihan Ikut Topik</button>
+        </div>
+
+        <!-- Panel Mod Kempen -->
+        <div id="panel-campaign">
+          <div class="tip-card-item" style="margin-bottom: 14px; border-left-color: var(--cyan);">
+            Merangkumi <strong>5 Topik Utama Silibus C</strong> secara berperingkat:<br>
+            1️⃣ Data Types &amp; Identifiers &rarr; 2️⃣ Operators &rarr; 3️⃣ Selection (<code>if/switch</code>) &rarr; 4️⃣ Looping (<code>for/while</code>) &rarr; 5️⃣ Functions &amp; Arrays!
+          </div>
+          <button id="start-campaign-btn" class="btn-cyber" type="button">Mula Kempen (Level 1)</button>
+        </div>
+
+        <!-- Panel Pilihan Topik Silibus -->
+        <div id="panel-practice" class="hidden">
+          <div class="topic-list" id="practice-topic-list"></div>
+        </div>
+
+        <p class="controls-footnote">
+          📱 <strong>Telefon:</strong> Ketik Gate 1, 2 atau 3 di bawah skrin.<br>
+          💻 <strong>Laptop:</strong> Tekan kekunci <strong>1, 2, 3</strong> atau <strong>A, S, D</strong> atau <strong>Anak Panah</strong>.
+        </p>
+        <a data-hub class="hublink">⬅ Semua Game</a>
+        <div class="tema"><button type="button" data-tema="light">☀️ Cerah</button><button type="button" data-tema="dark">🌙 Gelap</button></div>
+        <div class="hakcipta">© 2026 Wan Fazlini Idayu · Kursus DEC20313 C Programming<br>Jabatan Kejuruteraan Elektrik (JKE), Politeknik Kota Bharu</div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         MODAL 2: NOTA KILAT SEBELUM LEVEL BERMULA (SCAFFOLDING PELAJAR)
+         ==================================================================== -->
+    <section id="briefing-modal" class="modal-overlay hidden">
+      <div class="cyber-card">
+        <span class="brand-tag" id="briefing-badge">NOTA KILAT // LEVEL 1</span>
+        <h2 class="cyber-title plain" id="briefing-title" style="font-size: 1.45rem;">Topik 2.0: Fundamentals of C</h2>
+        <p class="cyber-subtitle" id="briefing-desc" style="margin-bottom: 8px;"></p>
+
+        <div class="tip-list" id="briefing-tips"></div>
+
+        <button id="launch-level-btn" class="btn-cyber" type="button">Faham! Mula Menyisih ⚡</button>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         MODAL 3: KEPUTUSAN TAHAP / TAMAT PERMAINAN / KEMENANGAN BOSS
+         ==================================================================== -->
+    <section id="result-modal" class="modal-overlay hidden">
+      <div class="cyber-card" style="text-align: center;">
+        <span class="brand-tag" id="result-badge">STATUS SISTEM</span>
+        <h2 class="cyber-title plain" id="result-title">Tahap Selesai!</h2>
+        <p class="cyber-subtitle" id="result-message"></p>
+
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="stat-label">Jumlah Skor</div>
+            <div class="stat-val" id="result-score">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Ketepatan</div>
+            <div class="stat-val" id="result-accuracy">100%</div>
+          </div>
+        </div>
+
+        <div id="sendStatus"></div>
+        <button id="result-primary-btn" class="btn-cyber" type="button">Teruskan</button>
+        <button id="result-menu-btn" class="btn-secondary" type="button">Kembali ke Menu Utama</button>
+        <a data-hub class="hublink">⬅ Semua Game</a>
+        <div class="tema"><button type="button" data-tema="light">☀️ Cerah</button><button type="button" data-tema="dark">🌙 Gelap</button></div>
+        <div class="hakcipta">© 2026 Wan Fazlini Idayu · Kursus DEC20313 C Programming<br>Jabatan Kejuruteraan Elektrik (JKE), Politeknik Kota Bharu</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /**
+     * ==========================================================================
+     * KILANG KOD C: CYBER SORTER - ENJIN PERMAINAN & SILIBUS C (VANILLA JS)
+     * ==========================================================================
+     */
+    (function () {
+      "use strict";
+
+      /* TETAPAN Game Hub — SCRIPT_URL diisi automatik oleh tools/ke_github_pages.py untuk GitHub Pages */
+      const TETAPAN = { NAMA_GAME: "Cyber Sorter", SCRIPT_URL: "https://script.google.com/macros/s/AKfycbz5bpcbSS4qKKUm3IE72JZseU-pA2Wk1DECFnKrwZg6qw-4f7oVQnYUwogyAEHrTllQ/exec" };
+      let pemain = { nama: "", kelas: "" };
+      let levelScore = 0, levelCorrect = 0, levelAttempts = 0, levelT0 = 0;
+      const isDark = () => document.body.classList.contains("dark");
+
+      /* ----------------------------------------------------------------------
+         1. PANGKALAN DATA 5 TAHAP SILIBUS PENGATURCARAAN C
+            Setiap tahap mempunyai Nota Kilat & sub-gelombang (waves) yang jelas.
+         ---------------------------------------------------------------------- */
+      const SYLLABUS_LEVELS = [
+        {
+          level: 1,
+          codeTag: "TOPIK 2.0: FUNDAMENTALS OF C",
+          title: "Data Types, Specifiers & Identifiers",
+          shortDesc: "Kenal pasti jenis data asas (%d, %f, %c) serta nama pemboleh ubah (Identifier) yang sah.",
+          fallSpeed: 64,       // Sangat santai supaya pelajar baharu terus yakin!
+          spawnInterval: 2.35,
+          targetCount: 10,
+          tips: [
+            "<code>int (%d)</code> menyimpan nombor bulat seperti <code>42</code> atau <code>-7</code>, manakala <code>float (%f)</code> menyimpan nombor perpuluhan seperti <code>3.14</code>.",
+            "<code>char (%c)</code> menyimpan satu aksara tunggal di dalam tanda petik tunggal seperti <code>'A'</code> atau <code>'9'</code>.",
+            "<strong>Identifier Sah</strong> mesti bermula dengan huruf atau garis bawah (<code>_</code>) tanpa ruang kosong dan bukan kata kunci C (seperti <code>int</code> / <code>return</code>)."
+          ],
+          waves: [
+            {
+              monitorTitle: "GELOMBANG 1A: DATA TYPES & FORMAT SPECIFIERS",
+              monitorCode: "// Pilih jenis data & format specifier yang sepadan:\nprintf(\"%d %f %c\", umur, purata, gred);",
+              gates: [
+                { main: "int (%d)", sub: "Nombor Bulat" },
+                { main: "float (%f)", sub: "Perpuluhan" },
+                { main: "char (%c)", sub: "Satu Aksara" }
+              ],
+              questions: [
+                { chip: "42", ans: 0, exp: "42 ialah nombor bulat -> int (%d)." },
+                { chip: "-15", ans: 0, exp: "-15 ialah nombor bulat negatif -> int (%d)." },
+                { chip: "0", ans: 0, exp: "0 tanpa titik perpuluhan ialah int (%d)." },
+                { chip: "3.14", ans: 1, exp: "3.14 mempunyai titik perpuluhan -> float (%f)." },
+                { chip: "0.5", ans: 1, exp: "0.5 ialah nombor perpuluhan -> float (%f)." },
+                { chip: "-2.75", ans: 1, exp: "-2.75 ialah nilai perpuluhan -> float (%f)." },
+                { chip: "'A'", ans: 2, exp: "'A' dalam petik tunggal ialah char (%c)." },
+                { chip: "'9'", ans: 2, exp: "'9' dalam petik tunggal ialah aksara char (%c), bukan int!" },
+                { chip: "'#'", ans: 2, exp: "'#' ialah satu aksara char (%c)." }
+              ]
+            },
+            {
+              monitorTitle: "GELOMBANG 1B: VALID VS INVALID IDENTIFIERS",
+              monitorCode: "// Semak sama ada nama pemboleh ubah (Identifier) sah atau tidak:",
+              gates: [
+                { main: "Valid", sub: "Nama Sah" },
+                { main: "Invalid", sub: "Salah Sintaks" },
+                { main: "Keyword C", sub: "Kata Kunci Khas" }
+              ],
+              questions: [
+                { chip: "total_mark", ans: 0, exp: "total_mark sah (huruf & garis bawah '_' dibenarkan)." },
+                { chip: "_kira2", ans: 0, exp: "_kira2 sah kerana bermula dengan garis bawah '_'." },
+                { chip: "markahPelajar", ans: 0, exp: "markahPelajar ialah Identifier camelCase yang sah." },
+                { chip: "2nama", ans: 1, exp: "2nama tidak sah kerana bermula dengan nombor!" },
+                { chip: "jum markah", ans: 1, exp: "Ruang kosong (space) tidak dibenarkan dalam Identifier." },
+                { chip: "gaji$bulanan", ans: 1, exp: "Simbol '$' tidak sah dalam Identifier piawai C." },
+                { chip: "int", ans: 2, exp: "'int' ialah Keyword/Reserved Word C, tak boleh jadi nama pemboleh ubah." },
+                { chip: "return", ans: 2, exp: "'return' ialah Keyword khas dalam C." },
+                { chip: "float", ans: 2, exp: "'float' ialah Keyword jenis data C." }
+              ]
+            }
+          ]
+        },
+        {
+          level: 2,
+          codeTag: "TOPIK 2.3: OPERATORS & EXPRESSIONS",
+          title: "Aritmetik, Keutamaan & Logik",
+          shortDesc: "Kira baki modulus (%), keutamaan darab/tambah, serta ungkapan hubungan & logik (1 = Benar, 0 = Palsu).",
+          fallSpeed: 76,
+          spawnInterval: 2.2,
+          targetCount: 10,
+          tips: [
+            "Operator <code>%</code> (Modulus) memulangkan <strong>baki bahagi</strong>: contohnya <code>10 % 3</code> menghasilkan <code>1</code>, manakala <code>8 % 2</code> menghasilkan <code>0</code>.",
+            "Ikut keutamaan operator: darab (<code>*</code>) dan bahagi (<code>/</code>) dikira dahulu sebelum tambah (<code>+</code>).",
+            "Dalam C, ungkapan <strong>Benar (True)</strong> bernilai <code>1</code> dan <strong>Palsu (False)</strong> bernilai <code>0</code> (contoh: <code>7 &gt; 5</code> ialah <code>1</code>)."
+          ],
+          waves: [
+            {
+              monitorTitle: "GELOMBANG 2A: ARITMETIK & MODULUS (%)",
+              monitorCode: "// Kira nilai hasil ungkapan aritmetik integer C di bawah:",
+              gates: [
+                { main: "Hasil: 0", sub: "Tiada Baki / Sifar" },
+                { main: "Hasil: 1", sub: "Nilai Satu" },
+                { main: "Hasil: 11", sub: "Nilai Sebelas" }
+              ],
+              questions: [
+                { chip: "8 % 2", ans: 0, exp: "8 dibahagi 2 tiada baki -> 8 % 2 = 0." },
+                { chip: "15 % 5", ans: 0, exp: "15 habis dibahagi 5 -> baki 0." },
+                { chip: "3 / 5", ans: 0, exp: "Bahagi integer 3 / 5 memotong perpuluhan -> 0." },
+                { chip: "10 % 3", ans: 1, exp: "10 bahagi 3 ialah 3 baki 1 -> 10 % 3 = 1." },
+                { chip: "7 % 6", ans: 1, exp: "7 bahagi 6 berbaki 1." },
+                { chip: "9 / 9", ans: 1, exp: "9 dibahagi 9 menghasilkan 1." },
+                { chip: "5 + 2 * 3", ans: 2, exp: "Darab dahulu! 2 * 3 = 6, kemudian 5 + 6 = 11." },
+                { chip: "14 - 6 / 2", ans: 2, exp: "Bahagi dahulu! 6 / 2 = 3, kemudian 14 - 3 = 11." }
+              ]
+            },
+            {
+              monitorTitle: "GELOMBANG 2B: RELATIONAL & LOGICAL OPERATORS",
+              monitorCode: "// Dalam bahasa C: Benar = 1, Palsu = 0, atau ralat tugasan (=):",
+              gates: [
+                { main: "1 (True)", sub: "Ungkapan Benar" },
+                { main: "0 (False)", sub: "Ungkapan Palsu" },
+                { main: "Assignment", sub: "Simpan Nilai (=)" }
+              ],
+              questions: [
+                { chip: "7 > 5", ans: 0, exp: "7 lebih besar daripada 5 -> Benar (1)." },
+                { chip: "4 != 9", ans: 0, exp: "4 tidak sama dengan 9 -> Benar (1)." },
+                { chip: "(1 || 0)", ans: 0, exp: "Operator ATAU (||): salah satu 1 -> Benar (1)." },
+                { chip: "!0", ans: 0, exp: "NOT 0 (!0) menukar Palsu menjadi Benar (1)." },
+                { chip: "4 == 9", ans: 1, exp: "4 tidak sama dengan 9 -> 4 == 9 ialah Palsu (0)." },
+                { chip: "(1 && 0)", ans: 1, exp: "Operator DAN (&&) memerlukan kedua-dua benar -> Palsu (0)." },
+                { chip: "3 >= 8", ans: 1, exp: "3 kurang daripada 8 -> Palsu (0)." },
+                { chip: "x = 5", ans: 2, exp: "Satu tanda '=' ialah Assignment (simpan nilai), bukan perbandingan '=='!" }
+              ]
+            }
+          ]
+        },
+        {
+          level: 3,
+          codeTag: "TOPIK 3.0: SELECTION STRUCTURE",
+          title: "Cyber Router: if-else & switch",
+          shortDesc: "Baca kod C pada monitor atas dan halakan nilai pemboleh ubah ke cabang keputusan yang betul!",
+          fallSpeed: 84,
+          spawnInterval: 2.15,
+          targetCount: 12,
+          tips: [
+            "Dalam <code>if - else if - else</code>, syarat disemak dari atas ke bawah. Sebaik satu syarat <strong>Benar</strong>, blok itu terus dilaksanakan.",
+            "Dalam <code>switch(kod)</code>, nilai dibandingkan dengan label <code>case</code>. Jika tiada padanan, ia masuk ke blok <code>default</code>.",
+            "Perhatikan tanda <code>&gt;=</code> (lebih besar atau sama dengan): contohnya <code>markah = 80</code> memenuhi syarat <code>markah &gt;= 80</code>!"
+          ],
+          waves: [
+            {
+              monitorTitle: "ROUTER 3A: IF - ELSE IF - ELSE",
+              monitorCode: "if (markah >= 80)      -> Gate A (Cemerlang)\nelse if (markah >= 50) -> Gate B (Lulus)\nelse                   -> Gate C (Ulang)",
+              gates: [
+                { main: "Gate A", sub: "markah >= 80" },
+                { main: "Gate B", sub: "50 hingga 79" },
+                { main: "Gate C", sub: "markah < 50" }
+              ],
+              questions: [
+                { chip: "markah = 92", ans: 0, exp: "92 >= 80 adalah Benar -> masuk Gate A!" },
+                { chip: "markah = 80", ans: 0, exp: "80 >= 80 adalah Benar (termasuk 80) -> Gate A!" },
+                { chip: "markah = 65", ans: 1, exp: "65 < 80 tetapi 65 >= 50 -> masuk else if (Gate B)." },
+                { chip: "markah = 50", ans: 1, exp: "50 >= 50 adalah Benar -> masuk Gate B." },
+                { chip: "markah = 49", ans: 2, exp: "49 kurang daripada 50 -> terus ke blok else (Gate C)." },
+                { chip: "markah = 25", ans: 2, exp: "25 kurang daripada 50 -> masuk blok else (Gate C)." }
+              ]
+            },
+            {
+              monitorTitle: "ROUTER 3B: SWITCH - CASE STATEMENT",
+              monitorCode: "switch (kod) {\n  case 1:  /* Gate 1: Air Mineral */ break;\n  case 2:  /* Gate 2: Jus Oren */    break;\n  default: /* Gate 3: Kod Tidak Sah */\n}",
+              gates: [
+                { main: "case 1", sub: "Air Mineral" },
+                { main: "case 2", sub: "Jus Oren" },
+                { main: "default", sub: "Lain-lain Kod" }
+              ],
+              questions: [
+                { chip: "kod = 1", ans: 0, exp: "kod = 1 sepadan dengan case 1." },
+                { chip: "kod = 2", ans: 1, exp: "kod = 2 sepadan dengan case 2." },
+                { chip: "kod = 9", ans: 2, exp: "Tiada case 9, maka switch melompat ke default!" },
+                { chip: "kod = 0", ans: 2, exp: "Tiada case 0, maka dilaksanakan oleh default." },
+                { chip: "kod = 1 + 1", ans: 1, exp: "1 + 1 menghasilkan 2 -> masuk case 2!" },
+                { chip: "kod = -1", ans: 2, exp: "kod = -1 tiada dalam senarai case -> masuk default." }
+              ]
+            }
+          ]
+        },
+        {
+          level: 4,
+          codeTag: "TOPIK 4.0: LOOPING & JUMP STATEMENTS",
+          title: "Pengulangan for, while, break & continue",
+          shortDesc: "Jejak bilangan ulangan gelung serta kesan arahan lompatan break dan continue.",
+          fallSpeed: 92,
+          spawnInterval: 2.05,
+          targetCount: 12,
+          tips: [
+            "<code>for(i = 0; i &lt; 3; i++)</code> berulang untuk nilai <code>i = 0, 1, 2</code> iaitu sebanyak <strong>3 kali</strong>.",
+            "<code>do { ... } while(0);</code> tetap melaksanakan badan gelung <strong>1 kali</strong> kerana syarat diuji di hujung!",
+            "<code>break</code> menghentikan gelung serta-merta, manakala <code>continue</code> melangkau baki pusingan semasa ke pusingan seterusnya."
+          ],
+          waves: [
+            {
+              monitorTitle: "GELOMBANG 4A: KIRA BILANGAN ULANGAN GELUNG",
+              monitorCode: "// Berapa kalikah badan gelung di bawah akan dilaksanakan?",
+              gates: [
+                { main: "0 Kali", sub: "Tidak Jalan" },
+                { main: "1 Kali", sub: "Sekali Sahaja" },
+                { main: "3 Kali", sub: "Tiga Pusingan" }
+              ],
+              questions: [
+                { chip: "while (0) { ... }", ans: 0, exp: "Syarat while(0) terus Palsu -> 0 kali dilaksanakan." },
+                { chip: "for(i=5; i<3; i++)", ans: 0, exp: "Mula-mula i=5 sudah gagal syarat i<3 -> 0 kali!" },
+                { chip: "do {..} while(0);", ans: 1, exp: "do-while menjalankan badan dahulu sebelum semak syarat -> 1 kali!" },
+                { chip: "for(i=0; i<1; i++)", ans: 1, exp: "Hanya berjalan untuk i = 0 -> 1 kali." },
+                { chip: "for(i=0; i<3; i++)", ans: 2, exp: "Berjalan untuk i = 0, 1, 2 -> 3 kali!" },
+                { chip: "for(i=1; i<=3; i++)", ans: 2, exp: "Berjalan untuk i = 1, 2, 3 -> 3 kali!" }
+              ]
+            },
+            {
+              monitorTitle: "GELOMBANG 4B: JUMP STATEMENTS & INFINITE LOOP",
+              monitorCode: "// Kenal pasti fungsi arahan gelung atau sifat gelung ini:",
+              gates: [
+                { main: "Henti Gelung", sub: "Keluar Terus" },
+                { main: "Langkau 1", sub: "Ke Pusingan Baru" },
+                { main: "Infinite Loop", sub: "Tak Berhenti" }
+              ],
+              questions: [
+                { chip: "break;", ans: 0, exp: "'break;' menamatkan gelung atau switch serta-merta." },
+                { chip: "if(x==0) break;", ans: 0, exp: "Apabila x==0, arahan break keluar terus dari gelung." },
+                { chip: "continue;", ans: 1, exp: "'continue;' melangkau baki kod semasa ke iterasi seterusnya." },
+                { chip: "if(i==2) continue;", ans: 1, exp: "continue hanya melangkau pusingan i==2 tanpa menamatkan gelung." },
+                { chip: "while (1) { }", ans: 2, exp: "while(1) sentiasa Benar tanpa break -> Infinite Loop!" },
+                { chip: "for( ; ; )", ans: 2, exp: "for(;;) tanpa syarat penamat ialah Infinite Loop dalam C." }
+              ]
+            }
+          ]
+        },
+        {
+          level: 5,
+          codeTag: "TOPIK 5.0 & 6.0: FUNCTIONS & ARRAYS (BOSS)",
+          title: "Cabaran Boss: Indeks Array & Fungsi C",
+          shortDesc: "Uji penguasaan indeks tatasusunan (bermula dari 0!) serta struktur fungsi (prototype, call, return).",
+          fallSpeed: 100,
+          spawnInterval: 1.95,
+          targetCount: 14,
+          tips: [
+            "Indeks <strong>Array C sentiasa bermula daripada <code>0</code></strong>! Bagi <code>int a[4] = {10, 20, 30, 40};</code>, nilai <code>a[0]</code> ialah <code>10</code> dan <code>a[2]</code> ialah <code>30</code>.",
+            "Indeks bagi elemen terakhir tatasusunan bersaiz <code>N</code> ialah <code>N - 1</code> (mengakses <code>a[4]</code> adalah di luar sempadan!).",
+            "<strong>Function Prototype</strong> diakhiri tanda <code>;</code> di atas <code>main()</code>, manakala fungsi <code>void</code> tidak memulangkan nilai."
+          ],
+          waves: [
+            {
+              monitorTitle: "BOSS FASA 1: 1D ARRAY INDEXING",
+              monitorCode: "int arr[4] = { 10, 20, 30, 40 };\n// Indeks:     [0] [1] [2] [3]  -> Pilih nilai yang betul!",
+              gates: [
+                { main: "Nilai: 10", sub: "Elemen Pertama" },
+                { main: "Nilai: 30", sub: "Elemen Ketiga" },
+                { main: "Out of Bounds", sub: "Ralat Indeks!" }
+              ],
+              questions: [
+                { chip: "arr[0]", ans: 0, exp: "Indeks bermula dari 0 -> arr[0] ialah 10!" },
+                { chip: "arr[1 - 1]", ans: 0, exp: "arr[0] merujuk elemen pertama iaitu 10." },
+                { chip: "arr[2]", ans: 1, exp: "Kira dari 0: [0]=10, [1]=20, [2]=30!" },
+                { chip: "arr[1] + 10", ans: 1, exp: "arr[1] ialah 20, maka 20 + 10 = 30!" },
+                { chip: "arr[4]", ans: 2, exp: "Saiz 4 hanya ada indeks 0 hingga 3! arr[4] ialah Out of Bounds." },
+                { chip: "arr[-1]", ans: 2, exp: "Indeks negatif arr[-1] adalah tidak sah (Out of Bounds)." },
+                { chip: "arr[3] - 30", ans: 0, exp: "arr[3] ialah 40, maka 40 - 30 = 10." }
+              ]
+            },
+            {
+              monitorTitle: "BOSS FASA 2: FUNCTION STATEMENTS",
+              monitorCode: "int ganda(int n) { return n * 2; }\nvoid cetakLogo(void); // <-- Kenal pasti komponen fungsi C:",
+              gates: [
+                { main: "Prototype", sub: "Pengisytiharan ;" },
+                { main: "Function Call", sub: "Panggilan Fungsi" },
+                { main: "Hasil: 12", sub: "Nilai Pulangan" }
+              ],
+              questions: [
+                { chip: "int kira(int a);", ans: 0, exp: "Ada jenis pulangan & ';' di hujung -> Function Prototype!" },
+                { chip: "void salam(void);", ans: 0, exp: "Baris pengisytiharan diakhiri ';' ialah Function Prototype." },
+                { chip: "cetakLogo();", ans: 1, exp: "Memanggil nama fungsi tanpa jenis data di depan ialah Function Call." },
+                { chip: "paparMenu();", ans: 1, exp: "paparMenu(); ialah panggilan fungsi (Function Call)." },
+                { chip: "ganda(6)", ans: 2, exp: "ganda(6) memulangkan 6 * 2 = 12!" },
+                { chip: "ganda(3) * 2", ans: 2, exp: "ganda(3) = 6, kemudian 6 * 2 = 12!" },
+                { chip: "ganda(4) + 4", ans: 2, exp: "ganda(4) = 8, kemudian 8 + 4 = 12!" }
+              ]
+            }
+          ]
+        }
+      ];
+
+      /* ----------------------------------------------------------------------
+         2. ENJIN AUDIO WEB SINTESIS (TANPA FAIL MP3/WAV LUAR)
+         ---------------------------------------------------------------------- */
+      class CyberAudio {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+        }
+
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+
+        toggle() {
+          this.muted = !this.muted;
+          if (!this.muted) {
+            this.init();
+            this.playLaser(0);
+          }
+          return this.muted;
+        }
+
+        playLaser(gateIdx) {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime;
+          const baseFreqs = [520, 640, 760];
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(baseFreqs[gateIdx] || 600, now);
+          osc.frequency.exponentialRampToValueAtTime(1180, now + 0.11);
+
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        }
+
+        playCombo(comboCount) {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime;
+          const pitchBoost = Math.min(comboCount * 35, 350);
+          [587.33 + pitchBoost, 880 + pitchBoost].forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            const t = now + i * 0.05;
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.12, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.17);
+          });
+        }
+
+        playError() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.linearRampToValueAtTime(95, now + 0.24);
+
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.27);
+        }
+
+        playSlowMo() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(680, now);
+          osc.frequency.exponentialRampToValueAtTime(220, now + 0.38);
+
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.42);
+        }
+
+        playFanfare() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime;
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            const t = now + idx * 0.08;
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(f, t);
+            gain.gain.setValueAtTime(0.16, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.3);
+          });
+        }
+      }
+
+      const audio = new CyberAudio();
+
+      /* ----------------------------------------------------------------------
+         3. RUJUKAN DOM & KEADAAN PERMAINAN
+         ---------------------------------------------------------------------- */
+      const canvas = document.getElementById("game-canvas");
+      const ctx = canvas.getContext("2d");
+
+      const topHud = document.getElementById("top-hud");
+      const gateControls = document.getElementById("gate-controls");
+      const levelPill = document.getElementById("level-pill");
+      const heartsDisplay = document.getElementById("hearts-display");
+      const scoreDisplay = document.getElementById("score-display");
+      const waveProgressBar = document.getElementById("wave-progress-bar");
+      const slowmoBtn = document.getElementById("slowmo-btn");
+      const soundToggleBtn = document.getElementById("sound-toggle-btn");
+      const menuReturnBtn = document.getElementById("menu-return-btn");
+
+      const monitorTopicLabel = document.getElementById("monitor-topic-label");
+      const comboBadge = document.getElementById("combo-badge");
+      const monitorCodeText = document.getElementById("monitor-code-text");
+      const feedbackToast = document.getElementById("feedback-toast");
+
+      const gateBtns = [
+        document.getElementById("gate-btn-0"),
+        document.getElementById("gate-btn-1"),
+        document.getElementById("gate-btn-2")
+      ];
+      const gateMainLabels = [
+        document.getElementById("gate-main-0"),
+        document.getElementById("gate-main-1"),
+        document.getElementById("gate-main-2")
+      ];
+      const gateSubLabels = [
+        document.getElementById("gate-sub-0"),
+        document.getElementById("gate-sub-1"),
+        document.getElementById("gate-sub-2")
+      ];
+
+      // Modals
+      const menuModal = document.getElementById("menu-modal");
+      const briefingModal = document.getElementById("briefing-modal");
+      const resultModal = document.getElementById("result-modal");
+
+      const menuHighScore = document.getElementById("menu-high-score");
+      const menuBestLevel = document.getElementById("menu-best-level");
+      const tabCampaign = document.getElementById("tab-campaign");
+      const tabPractice = document.getElementById("tab-practice");
+      const panelCampaign = document.getElementById("panel-campaign");
+      const panelPractice = document.getElementById("panel-practice");
+      const practiceTopicList = document.getElementById("practice-topic-list");
+      const startCampaignBtn = document.getElementById("start-campaign-btn");
+
+      const briefingBadge = document.getElementById("briefing-badge");
+      const briefingTitle = document.getElementById("briefing-title");
+      const briefingDesc = document.getElementById("briefing-desc");
+      const briefingTips = document.getElementById("briefing-tips");
+      const launchLevelBtn = document.getElementById("launch-level-btn");
+
+      const resultBadge = document.getElementById("result-badge");
+      const resultTitle = document.getElementById("result-title");
+      const resultMessage = document.getElementById("result-message");
+      const resultScore = document.getElementById("result-score");
+      const resultAccuracy = document.getElementById("result-accuracy");
+      const resultPrimaryBtn = document.getElementById("result-primary-btn");
+      const resultMenuBtn = document.getElementById("result-menu-btn");
+
+      const GATE_COLORS = ["#17a589", "#f4a300", "#8e5bd6"];
+
+      // Pemboleh ubah keadaan permainan
+      let state = "MENU"; // MENU | BRIEFING | PLAYING | RESULT
+      let isPracticeMode = false;
+      let currentLevelIdx = 0;
+      let currentWaveIdx = 0;
+      let hearts = 4;
+      let score = 0;
+      let combo = 0;
+      let slowMoCharge = 0;
+      let slowMoTimer = 0;
+      let sortedInLevel = 0;
+      let totalAttempts = 0;
+      let totalCorrect = 0;
+
+      let highScore = 0;
+      let bestLevel = 1;
+
+      // Dimensi Kanvas
+      let cw = 400;
+      let ch = 500;
+      let dpr = 1;
+
+      // Entiti Kanvas
+      let chips = [];
+      let lasers = [];
+      let particles = [];
+      let popTexts = [];
+      let circuitNodes = [];
+      let spawnTimer = 0;
+      let questionDeck = [];
+      let globalClock = 0;
+      let botMood = "happy"; // happy | laser | hurt
+      let botMoodTimer = 0;
+      let botAimGate = 1;
+      let toastTimeout = null;
+
+      /* ----------------------------------------------------------------------
+         4. SIMPANAN SKOR & PEMBINAAN SENARAI LATIHAN TOPIK
+         ---------------------------------------------------------------------- */
+      function loadProgress() {
+        try {
+          highScore = parseInt(localStorage.getItem("clab_cybersorter_hi") || "0", 10) || 0;
+          bestLevel = parseInt(localStorage.getItem("clab_cybersorter_lvl") || "1", 10) || 1;
+        } catch (e) {
+          highScore = 0;
+          bestLevel = 1;
+        }
+        menuHighScore.textContent = highScore;
+        menuBestLevel.textContent = "LVL " + bestLevel;
+      }
+
+      function saveProgress() {
+        if (score > highScore) highScore = score;
+        const reachedLvl = currentLevelIdx + 1;
+        if (reachedLvl > bestLevel) bestLevel = reachedLvl;
+
+        try {
+          localStorage.setItem("clab_cybersorter_hi", String(highScore));
+          localStorage.setItem("clab_cybersorter_lvl", String(bestLevel));
+        } catch (e) {}
+
+        menuHighScore.textContent = highScore;
+        menuBestLevel.textContent = "LVL " + bestLevel;
+      }
+
+      function renderPracticeList() {
+        practiceTopicList.innerHTML = "";
+        SYLLABUS_LEVELS.forEach((lvl, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "topic-item";
+          btn.innerHTML = `
+            <span class="topic-num">LVL ${lvl.level}</span>
+            <div class="topic-info">
+              <div class="topic-title">${lvl.title}</div>
+              <div class="topic-desc">${lvl.codeTag}</div>
+            </div>
+            <span style="color: var(--cyan); font-weight: 900;">▶</span>
+          `;
+          btn.addEventListener("click", () => {
+            if (!pemainOk()) return;
+            audio.init();
+            startSession(idx, true);
+          });
+          practiceTopicList.appendChild(btn);
+        });
+      }
+
+      /* ----------------------------------------------------------------------
+         5. ALIRAN PERMAINAN (KEMPEN, NOTA KILAT, PERTUKARAN GELOMBANG)
+         ---------------------------------------------------------------------- */
+      function pemainOk() {
+        const n = document.getElementById("inNama").value.trim();
+        const k = document.getElementById("inKelas").value.trim().toUpperCase().replace(/\s+/g, "");
+        const err = document.getElementById("err");
+        if (n.length < 3) { err.textContent = "Sila isi nama penuh dahulu."; document.getElementById("inNama").focus(); return false; }
+        if (k.length < 2) { err.textContent = "Sila isi kelas dahulu (cth: DEP2A)."; document.getElementById("inKelas").focus(); return false; }
+        err.textContent = "";
+        pemain = { nama: n, kelas: k };
+        try { localStorage.setItem("cgame-nama", n); localStorage.setItem("cgame-kelas", k); } catch (e) {}
+        return true;
+      }
+
+      function hantarMarkah(data) {
+        const s = document.getElementById("sendStatus");
+        s.style.color = ""; s.textContent = "Menghantar markah…";
+        const ok = () => { s.style.color = "#1f7a2e"; s.textContent = "✅ Markah telah dihantar kepada pensyarah!"; };
+        const fail = () => { s.style.color = "#a86a00"; s.textContent = "⚠️ Mod latihan — markah tidak dihantar."; };
+        if (typeof google !== "undefined" && google.script && google.script.run) {
+          google.script.run.withSuccessHandler(ok).withFailureHandler(fail).simpanMarkah(data);
+        } else if (TETAPAN.SCRIPT_URL) {
+          fetch(TETAPAN.SCRIPT_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(data) }).then(ok).catch(fail);
+        } else fail();
+      }
+
+      function startSession(levelIdx, practice) {
+        isPracticeMode = practice;
+        currentLevelIdx = levelIdx;
+        hearts = 4;
+        score = 0;
+        combo = 0;
+        slowMoCharge = 2; // Beri 50% cas permulaan untuk membantu pelajar
+        slowMoTimer = 0;
+        totalAttempts = 0;
+        totalCorrect = 0;
+
+        menuModal.classList.add("hidden");
+        resultModal.classList.add("hidden");
+        showBriefing(currentLevelIdx);
+      }
+
+      function showBriefing(levelIdx) {
+        state = "BRIEFING";
+        const lvl = SYLLABUS_LEVELS[levelIdx];
+
+        briefingBadge.textContent = `NOTA KILAT // LEVEL ${lvl.level} ${isPracticeMode ? "(MOD LATIHAN)" : ""}`;
+        briefingTitle.textContent = lvl.title;
+        briefingDesc.textContent = lvl.shortDesc;
+
+        briefingTips.innerHTML = lvl.tips
+          .map((t) => `<div class="tip-card-item">${t}</div>`)
+          .join("");
+
+        briefingModal.classList.remove("hidden");
+        topHud.classList.add("hidden");
+        gateControls.classList.add("hidden");
+      }
+
+      function beginLevelPlay() {
+        briefingModal.classList.add("hidden");
+        topHud.classList.remove("hidden");
+        gateControls.classList.remove("hidden");
+
+        resizeCanvas();
+
+        currentWaveIdx = 0;
+        sortedInLevel = 0;
+        levelScore = 0; levelCorrect = 0; levelAttempts = 0; levelT0 = Date.now();
+        chips = [];
+        lasers = [];
+        particles = [];
+        popTexts = [];
+        spawnTimer = 0.35; // Cip pertama muncul dengan cepat
+
+        applyWaveConfig(0);
+        updateHud();
+        hideToast();
+
+        state = "PLAYING";
+      }
+
+      function applyWaveConfig(waveIdx) {
+        const lvl = SYLLABUS_LEVELS[currentLevelIdx];
+        const wave = lvl.waves[waveIdx];
+
+        monitorTopicLabel.textContent = wave.monitorTitle;
+        monitorCodeText.textContent = wave.monitorCode;
+
+        wave.gates.forEach((g, i) => {
+          gateMainLabels[i].textContent = g.main;
+          gateSubLabels[i].textContent = g.sub;
+        });
+
+        // Kocok dek soalan supaya tidak berulang secara membosankan
+        questionDeck = shuffleArray([...wave.questions]);
+      }
+
+      function drawNextQuestion() {
+        const lvl = SYLLABUS_LEVELS[currentLevelIdx];
+        const wave = lvl.waves[currentWaveIdx];
+        if (questionDeck.length === 0) {
+          questionDeck = shuffleArray([...wave.questions]);
+        }
+        return questionDeck.pop();
+      }
+
+      function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      function showToast(htmlMsg) {
+        feedbackToast.innerHTML = htmlMsg;
+        feedbackToast.classList.remove("hidden-toast");
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(hideToast, 4200);
+      }
+
+      function hideToast() {
+        feedbackToast.classList.add("hidden-toast");
+      }
+
+      function updateHud() {
+        const lvl = SYLLABUS_LEVELS[currentLevelIdx];
+        levelPill.textContent = `LVL ${lvl.level}/5`;
+        heartsDisplay.textContent = "❤️".repeat(Math.max(0, hearts)) + "🖤".repeat(Math.max(0, 4 - hearts));
+        scoreDisplay.textContent = `${score} PTS`;
+
+        const mult = 1 + Math.floor(combo / 3);
+        comboBadge.textContent = combo >= 3 ? `🔥 COMBO x${mult} (${combo})` : `COMBO x1`;
+        comboBadge.style.color = combo >= 3 ? "#ffb703" : "#94a3b8";
+
+        const pct = Math.min(100, Math.round((sortedInLevel / lvl.targetCount) * 100));
+        waveProgressBar.style.width = `${pct}%`;
+
+        if (slowMoTimer > 0) {
+          slowmoBtn.disabled = true;
+          slowmoBtn.classList.remove("ready");
+          slowmoBtn.textContent = `❄️ Aktif (${slowMoTimer.toFixed(1)}s)`;
+        } else if (slowMoCharge >= 4) {
+          slowmoBtn.disabled = false;
+          slowmoBtn.classList.add("ready");
+          slowmoBtn.textContent = `🐞 Debug Slow-Mo SEDIA!`;
+        } else {
+          slowmoBtn.disabled = true;
+          slowmoBtn.classList.remove("ready");
+          slowmoBtn.textContent = `🐞 Slow-Mo (${slowMoCharge}/4)`;
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         6. MEKANIK PANCARAN LASER & PENYISIHAN CIP DATA
+         ---------------------------------------------------------------------- */
+      function spawnChip() {
+        const q = drawNextQuestion();
+        // Lebar cip mengikut panjang teks
+        const chipW = Math.min(cw - 36, Math.max(138, q.chip.length * 12 + 44));
+        const margin = chipW * 0.5 + 18;
+        const x = margin + Math.random() * Math.max(10, cw - margin * 2);
+
+        chips.push({
+          x,
+          y: -28,
+          w: chipW,
+          h: 44,
+          text: q.chip,
+          ans: q.ans,
+          exp: q.exp,
+          wobble: Math.random() * Math.PI * 2
+        });
+      }
+
+      // Cari cip paling hadapan (paling hampir dengan garisan bawah) sebagai sasaran aktif
+      function getTargetChipIndex() {
+        if (chips.length === 0) return -1;
+        let bestIdx = 0;
+        for (let i = 1; i < chips.length; i++) {
+          if (chips[i].y > chips[bestIdx].y) bestIdx = i;
+        }
+        return bestIdx;
+      }
+
+      function handleGateInput(gateIdx) {
+        if (state !== "PLAYING") return;
+
+        // Kesan tekan visual pada butang
+        const btn = gateBtns[gateIdx];
+        btn.classList.add("active-press");
+        setTimeout(() => btn.classList.remove("active-press"), 110);
+
+        const targetIdx = getTargetChipIndex();
+        if (targetIdx === -1) return;
+
+        const chip = chips[targetIdx];
+        chips.splice(targetIdx, 1);
+
+        const botPos = getBotPosition();
+        const gateX = ((gateIdx + 0.5) / 3) * cw;
+        const gateY = ch - 8;
+
+        botAimGate = gateIdx;
+        totalAttempts++;
+        levelAttempts++;
+
+        if (chip.ans === gateIdx) {
+          // JAWAPAN BETUL!
+          totalCorrect++;
+          combo++;
+          const mult = 1 + Math.floor(combo / 3);
+          const pts = 10 * mult;
+          score += pts;
+          levelScore += pts;
+          levelCorrect++;
+          sortedInLevel++;
+
+          if (slowMoTimer <= 0 && slowMoCharge < 4) {
+            slowMoCharge++;
+          }
+
+          botMood = "laser";
+          botMoodTimer = 0.32;
+
+          audio.playLaser(gateIdx);
+          if (combo > 0 && combo % 3 === 0) audio.playCombo(combo);
+
+          // Pancaran laser dari C-Bot -> Cip -> Gate
+          lasers.push({
+            x1: botPos.x,
+            y1: botPos.y - 12,
+            cx: chip.x,
+            cy: chip.y,
+            x2: gateX,
+            y2: gateY,
+            color: GATE_COLORS[gateIdx],
+            alpha: 1
+          });
+
+          spawnExplosion(chip.x, chip.y, GATE_COLORS[gateIdx], 18);
+          popTexts.push({
+            x: chip.x,
+            y: chip.y,
+            text: `+${pts}${mult > 1 ? " 🔥" : " ✓"}`,
+            color: GATE_COLORS[gateIdx],
+            alpha: 1
+          });
+
+          checkWaveAndLevelProgression();
+        } else {
+          // JAWAPAN KURANG TEPAT -> Tunjuk Toast Pembelajaran Mesra Pelajar
+          combo = 0;
+          hearts--;
+          botMood = "hurt";
+          botMoodTimer = 0.5;
+          audio.playError();
+
+          lasers.push({
+            x1: botPos.x,
+            y1: botPos.y - 12,
+            cx: chip.x,
+            cy: chip.y,
+            x2: gateX,
+            y2: gateY,
+            color: "#ff4d6d",
+            alpha: 1
+          });
+
+          spawnExplosion(chip.x, chip.y, "#ff4d6d", 16);
+          popTexts.push({
+            x: chip.x,
+            y: chip.y,
+            text: "Ralat Sintaks! -1 ❤️",
+            color: "#ff4d6d",
+            alpha: 1
+          });
+
+          showToast(`💡 <strong>Nota C-Bot:</strong> <code>${escapeHtml(chip.text)}</code> &rarr; ${escapeHtml(chip.exp)}`);
+
+          if (hearts <= 0) {
+            updateHud();
+            endGameSession(false);
+            return;
+          }
+        }
+
+        updateHud();
+
+        // Jika tiada cip tinggal di skrin dan tahap belum selesai, percepatkan cip seterusnya
+        if (chips.length === 0 && state === "PLAYING") {
+          spawnTimer = Math.min(spawnTimer, 0.32);
+        }
+      }
+
+      function checkWaveAndLevelProgression() {
+        const lvl = SYLLABUS_LEVELS[currentLevelIdx];
+        const halfTarget = Math.floor(lvl.targetCount / 2);
+
+        // Tukar ke sub-gelombang kedua apabila separuh sasaran dicapai
+        if (currentWaveIdx === 0 && sortedInLevel >= halfTarget && lvl.waves.length > 1) {
+          currentWaveIdx = 1;
+          chips = []; // Bersihkan cip gelombang lama supaya tidak bercampur dengan label Gate baharu!
+          applyWaveConfig(1);
+          spawnTimer = 0.65;
+          showToast(`⚡ <strong>Sub-Gelombang Baharu!</strong> Perhatikan label Gate &amp; Monitor di atas.`);
+          return;
+        }
+
+        // Selesai Tahap Semasa!
+        if (sortedInLevel >= lvl.targetCount) {
+          audio.playFanfare();
+          saveProgress();
+
+          // Pulihkan 1 hati sebagai ganjaran menamatkan tahap (maksimum 4)
+          if (hearts < 4) hearts++;
+
+          if (isPracticeMode) {
+            showResultScreen("PRACTICE_WIN");
+          } else if (currentLevelIdx < SYLLABUS_LEVELS.length - 1) {
+            showResultScreen("LEVEL_CLEAR");
+          } else {
+            showResultScreen("CAMPAIGN_WIN");
+          }
+        }
+      }
+
+      function endGameSession(won) {
+        saveProgress();
+        showResultScreen(won ? "CAMPAIGN_WIN" : "GAME_OVER");
+      }
+
+      function showResultScreen(mode) {
+        state = "RESULT";
+        topHud.classList.add("hidden");
+        gateControls.classList.add("hidden");
+        hideToast();
+
+        const acc = totalAttempts > 0 ? Math.round((totalCorrect / totalAttempts) * 100) : 100;
+        resultScore.textContent = `${score} PTS`;
+        resultAccuracy.textContent = `${acc}%`;
+
+        const lvl = SYLLABUS_LEVELS[currentLevelIdx];
+
+        // Hantar markah peringkat ini ke Google Sheet (format sama seperti game Game Hub lain)
+        hantarMarkah({
+          game: TETAPAN.NAMA_GAME, nama: pemain.nama, kelas: pemain.kelas, peringkat: lvl.level,
+          betul: levelCorrect, jumlah: levelAttempts,
+          peratus: levelAttempts ? Math.round((levelCorrect / levelAttempts) * 100) : 0,
+          mata: levelScore, syiling: 0, masa: Math.round((Date.now() - levelT0) / 1000)
+        });
+
+        if (mode === "LEVEL_CLEAR") {
+          resultBadge.textContent = `TAHAP ${lvl.level} LULUS CEMERLANG`;
+          resultTitle.textContent = `Syabas! +1 ❤️ Dipulihkan`;
+          resultMessage.textContent = `Anda telah menguasai ${lvl.title}. Bersedia untuk Tahap ${lvl.level + 1}?`;
+          resultPrimaryBtn.textContent = `Teruskan ke Level ${lvl.level + 1} 🚀`;
+          resultPrimaryBtn.onclick = () => {
+            currentLevelIdx++;
+            resultModal.classList.add("hidden");
+            showBriefing(currentLevelIdx);
+          };
+        } else if (mode === "PRACTICE_WIN") {
+          resultBadge.textContent = "LATIHAN TOPIK SELESAI";
+          resultTitle.textContent = "Penguasaan Mantap! 🎉";
+          resultMessage.textContent = `Anda berjaya menyelesaikan latihan bagi ${lvl.title}.`;
+          resultPrimaryBtn.textContent = "Ulang Topik Ini 🔄";
+          resultPrimaryBtn.onclick = () => {
+            resultModal.classList.add("hidden");
+            startSession(currentLevelIdx, true);
+          };
+        } else if (mode === "CAMPAIGN_WIN") {
+          resultBadge.textContent = "MASTER OF C PROGRAMMING 🏆";
+          resultTitle.textContent = "Kilang Kod C Berjaya Diselamatkan!";
+          resultMessage.textContent = "Tahniah! Anda telah menamatkan kesemua 5 Tahap Silibus C (Data Types, Operators, Selection, Looping, Functions & Arrays)!";
+          resultPrimaryBtn.textContent = "Main Semula Kempen 🔁";
+          resultPrimaryBtn.onclick = () => {
+            resultModal.classList.add("hidden");
+            startSession(0, false);
+          };
+        } else {
+          resultBadge.textContent = "SISTEM TERHENTI // NYAWA HABIS";
+          resultTitle.textContent = "Jangan Putus Asa, Cuba Lagi! 💪";
+          resultMessage.textContent = `Setiap kesilapan membantu anda mengingati peraturan sintaks C pada ${lvl.title}.`;
+          resultPrimaryBtn.textContent = `Cuba Semula Level ${lvl.level} 🔄`;
+          resultPrimaryBtn.onclick = () => {
+            hearts = 4;
+            resultModal.classList.add("hidden");
+            showBriefing(currentLevelIdx);
+          };
+        }
+
+        resultModal.classList.remove("hidden");
+      }
+
+      function activateSlowMo() {
+        if (state !== "PLAYING" || slowMoCharge < 4 || slowMoTimer > 0) return;
+        slowMoCharge = 0;
+        slowMoTimer = 5.0;
+        audio.playSlowMo();
+        updateHud();
+        showToast("❄️ <strong>Debugger Slow-Mo Aktif!</strong> Kelajuan cip diperlahankan selama 5 saat.");
+      }
+
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+
+      /* ----------------------------------------------------------------------
+         7. KEMAS KINI FIZIK & ZARAH (60FPS)
+         ---------------------------------------------------------------------- */
+      function getBotPosition() {
+        return { x: cw * 0.5, y: ch - 52 };
+      }
+
+      function getDefenseLineY() {
+        return ch - 92;
+      }
+
+      function spawnExplosion(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 45 + Math.random() * 135;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            r: 2 + Math.random() * 3.5,
+            color,
+            alpha: 1
+          });
+        }
+      }
+
+      function update(dt) {
+        globalClock += dt;
+
+        if (botMoodTimer > 0) {
+          botMoodTimer -= dt;
+          if (botMoodTimer <= 0) botMood = "happy";
+        }
+
+        if (state === "PLAYING") {
+          const lvl = SYLLABUS_LEVELS[currentLevelIdx];
+
+          if (slowMoTimer > 0) {
+            slowMoTimer = Math.max(0, slowMoTimer - dt);
+            updateHud();
+          }
+
+          const speedFactor = slowMoTimer > 0 ? 0.42 : 1.0;
+
+          // Hadkan bilangan cip serentak supaya pelajar Tahun 1 tidak panik (Level 1 = maks 1-2 cip)
+          const maxSimultaneousChips = currentLevelIdx === 0 ? 1 : currentLevelIdx <= 2 ? 2 : 3;
+
+          spawnTimer -= dt * speedFactor;
+          if (spawnTimer <= 0 && chips.length < maxSimultaneousChips) {
+            spawnChip();
+            spawnTimer = lvl.spawnInterval;
+          }
+
+          const defenseY = getDefenseLineY();
+
+          for (let i = chips.length - 1; i >= 0; i--) {
+            const c = chips[i];
+            c.y += lvl.fallSpeed * speedFactor * dt;
+
+            // Jika cip melepasi garisan pertahanan merah sebelum sempat disisih
+            if (c.y + c.h * 0.5 >= defenseY) {
+              chips.splice(i, 1);
+              combo = 0;
+              hearts--;
+              totalAttempts++;
+              levelAttempts++;
+              botMood = "hurt";
+              botMoodTimer = 0.5;
+              audio.playError();
+
+              spawnExplosion(c.x, defenseY, "#ff4d6d", 14);
+              popTexts.push({
+                x: c.x,
+                y: defenseY - 10,
+                text: "Terlepas! -1 ❤️",
+                color: "#ff4d6d",
+                alpha: 1
+              });
+
+              showToast(`⏰ <strong>Terlepas!</strong> <code>${escapeHtml(c.text)}</code> &rarr; ${escapeHtml(c.exp)}`);
+              updateHud();
+
+              if (hearts <= 0) {
+                endGameSession(false);
+                return;
+              }
+            }
+          }
+        }
+
+        // Kemas kini pancaran laser
+        for (let i = lasers.length - 1; i >= 0; i--) {
+          lasers[i].alpha -= dt * 3.8;
+          if (lasers[i].alpha <= 0) lasers.splice(i, 1);
+        }
+
+        // Kemas kini zarah letupan
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.alpha -= dt * 1.9;
+          if (p.alpha <= 0) particles.splice(i, 1);
+        }
+
+        // Kemas kini teks markah terapung
+        for (let i = popTexts.length - 1; i >= 0; i--) {
+          const pt = popTexts[i];
+          pt.y -= 42 * dt;
+          pt.alpha -= dt * 1.15;
+          if (pt.alpha <= 0) popTexts.splice(i, 1);
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         8. LUKISAN VISUAL KANVAS (LITARKOD SIBER, C-BOT, SASARAN & LASER)
+         ---------------------------------------------------------------------- */
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        cw = Math.max(300, rect.width);
+        ch = Math.max(220, rect.height);
+        dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+        canvas.width = Math.round(cw * dpr);
+        canvas.height = Math.round(ch * dpr);
+
+        initCircuitBackdrop();
+      }
+
+      function initCircuitBackdrop() {
+        circuitNodes = [];
+        const cols = 6;
+        for (let i = 0; i < cols; i++) {
+          circuitNodes.push({
+            x: ((i + 0.5) / cols) * cw,
+            pulseY: Math.random() * ch,
+            speed: 35 + Math.random() * 45
+          });
+        }
+      }
+
+      function render() {
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        // Latar langit kartun (Cerah = siang, Gelap = malam)
+        const sky = ctx.createLinearGradient(0, 0, 0, ch);
+        if (isDark()) { sky.addColorStop(0, "#0d1b3d"); sky.addColorStop(1, "#2b3f78"); }
+        else { sky.addColorStop(0, slowMoTimer > 0 ? "#a9d8ff" : "#7fcaf5"); sky.addColorStop(1, "#d8f1ff"); }
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, cw, ch);
+        drawSkyDecor();
+
+        drawCircuitGrid();
+
+        if (state === "PLAYING") {
+          drawGateLanesAndDefenseLine();
+          drawLasers();
+          drawCBotMascot();
+          drawFallingChips();
+          drawParticlesAndPopTexts();
+        }
+
+        ctx.restore();
+      }
+
+      function drawSkyDecor() {
+        if (isDark()) {
+          for (let i = 0; i < 40; i++) {
+            const x = (i * 97.3) % cw, y = (i * 53.7) % (ch * 0.7);
+            ctx.globalAlpha = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(globalClock * 2 + i));
+            ctx.fillStyle = "#fff8c4"; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        } else {
+          ctx.fillStyle = "rgba(255,255,255,0.9)";
+          [[0.15, 60, 1], [0.7, 120, 0.8], [0.4, 200, 0.65]].forEach(([fx, y, k], i) => {
+            const x = ((fx * cw + globalClock * (8 + i * 4)) % (cw + 160)) - 80;
+            ctx.beginPath();
+            ctx.arc(x, y, 20 * k, 0, Math.PI * 2); ctx.arc(x + 24 * k, y - 10 * k, 26 * k, 0, Math.PI * 2);
+            ctx.arc(x + 50 * k, y, 20 * k, 0, Math.PI * 2); ctx.arc(x + 25 * k, y + 8 * k, 20 * k, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+      }
+
+      function drawCircuitGrid() {
+        // Garisan grid halus papan litar
+        ctx.strokeStyle = isDark() ? "rgba(255, 255, 255, 0.05)" : "rgba(255, 255, 255, 0.35)";
+        ctx.lineWidth = 1;
+        const step = 42;
+
+        for (let x = 0; x < cw; x += step) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, ch);
+          ctx.stroke();
+        }
+        for (let y = 0; y < ch; y += step) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(cw, y);
+          ctx.stroke();
+        }
+
+        // Denyutan isyarat elektrik bergerak di sepanjang laluan litar
+        circuitNodes.forEach((n) => {
+          n.pulseY = (n.pulseY + n.speed * 0.016) % ch;
+          const grad = ctx.createLinearGradient(n.x, n.pulseY - 30, n.x, n.pulseY + 10);
+          grad.addColorStop(0, "rgba(255, 216, 74, 0)");
+          grad.addColorStop(1, isDark() ? "rgba(255, 216, 74, 0.3)" : "rgba(255, 255, 255, 0.8)");
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(n.x, n.pulseY - 30);
+          ctx.lineTo(n.x, n.pulseY + 10);
+          ctx.stroke();
+        });
+      }
+
+      function drawGateLanesAndDefenseLine() {
+        const defenseY = getDefenseLineY();
+
+        // 3 Pancaran Laluan Gate di bahagian bawah
+        for (let i = 0; i < 3; i++) {
+          const laneX = (i / 3) * cw;
+          const laneW = cw / 3;
+          const grad = ctx.createLinearGradient(0, defenseY, 0, ch);
+          grad.addColorStop(0, "rgba(0,0,0,0)");
+          grad.addColorStop(1, i === 0
+            ? "rgba(23, 165, 137, 0.28)"
+            : i === 1
+              ? "rgba(244, 163, 0, 0.28)"
+              : "rgba(142, 91, 214, 0.28)");
+          ctx.fillStyle = grad;
+          ctx.fillRect(laneX, defenseY, laneW, ch - defenseY);
+
+          // Penunjuk corong Gate di sempadan bawah
+          const cx = laneX + laneW * 0.5;
+          ctx.strokeStyle = GATE_COLORS[i];
+          ctx.lineWidth = 5;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(cx - 24, ch - 4);
+          ctx.lineTo(cx + 24, ch - 4);
+          ctx.stroke();
+        }
+
+        // Garisan Pertahanan Laser Merah Putus-putus
+        ctx.save();
+        ctx.setLineDash([8, 6]);
+        ctx.strokeStyle = "#e9504f";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, defenseY);
+        ctx.lineTo(cw, defenseY);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = isDark() ? "#ff9a8f" : "#c0392b";
+        ctx.font = "700 11px Fredoka, Arial, sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText("GARISAN PERTAHANAN C-BOT", cw - 10, defenseY - 5);
+      }
+
+      // Lukis Maskot Comel C-Bot di tengah bawah arena
+      function drawCBotMascot() {
+        const pos = getBotPosition();
+        const hoverY = pos.y + Math.sin(globalClock * 4.5) * 3.5;
+
+        ctx.save();
+        ctx.translate(pos.x, hoverY);
+
+        // Aura tenaga di bawah C-Bot
+        const auraColor = slowMoTimer > 0 ? "rgba(0, 187, 249, 0.35)" : "rgba(0, 245, 212, 0.25)";
+        const glow = ctx.createRadialGradient(0, 4, 4, 0, 4, 34);
+        glow.addColorStop(0, auraColor);
+        glow.addColorStop(1, "rgba(0, 245, 212, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 4, 34, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Antena Pemancar Laser
+        const antOffset = (botAimGate - 1) * 5;
+        ctx.strokeStyle = "#3b2414";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, -18);
+        ctx.lineTo(antOffset, -29);
+        ctx.stroke();
+
+        ctx.fillStyle = botMood === "hurt" ? "#ff4d6d" : GATE_COLORS[botAimGate];
+        ctx.beginPath();
+        ctx.arc(antOffset, -31, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Telinga Kiri & Kanan
+        ctx.fillStyle = "#ffd84a"; ctx.strokeStyle = "#3b2414"; ctx.lineWidth = 2;
+        roundRectPath(ctx, -28, -9, 7, 16, 3); ctx.fill(); ctx.stroke();
+        roundRectPath(ctx, 21, -9, 7, 16, 3); ctx.fill(); ctx.stroke();
+
+        // Badan / Kepala Robot C-Bot (kartun)
+        ctx.fillStyle = botMood === "hurt" ? "#ff8a7a" : "#2fc0a0";
+        ctx.strokeStyle = "#3b2414";
+        ctx.lineWidth = 3;
+        roundRectPath(ctx, -22, -18, 44, 34, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        // Skrin Muka
+        ctx.fillStyle = "#1d2433";
+        roundRectPath(ctx, -16, -12, 32, 20, 6);
+        ctx.fill();
+
+        // Ekspresi Mata LED C-Bot
+        if (botMood === "hurt") {
+          ctx.strokeStyle = "#ff4d6d";
+          ctx.lineWidth = 2;
+          // Mata X X
+          [-8, 8].forEach((ex) => {
+            ctx.beginPath();
+            ctx.moveTo(ex - 3, -5);
+            ctx.lineTo(ex + 3, 1);
+            ctx.moveTo(ex + 3, -5);
+            ctx.lineTo(ex - 3, 1);
+            ctx.stroke();
+          });
+        } else if (botMood === "laser") {
+          ctx.fillStyle = "#ffb703";
+          ctx.beginPath();
+          ctx.arc(-8, -3, 3.6, 0, Math.PI * 2);
+          ctx.arc(8, -3, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Mata gembira bercahaya sian
+          ctx.fillStyle = "#00f5d4";
+          ctx.beginPath();
+          ctx.arc(-8, -3, 3, 0, Math.PI * 2);
+          ctx.arc(8, -3, 3, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Senyuman kecil
+          ctx.strokeStyle = "#00f5d4";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(0, -1, 4.5, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.stroke();
+        }
+
+        // Lencana "C" di dada C-Bot
+        ctx.fillStyle = "#3b2414";
+        ctx.font = "700 11px Fredoka, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("{C}", 0, 29);
+
+        ctx.restore();
+      }
+
+      function drawFallingChips() {
+        const targetIdx = getTargetChipIndex();
+
+        chips.forEach((c, idx) => {
+          const isTarget = idx === targetIdx;
+          ctx.save();
+          ctx.translate(c.x, c.y);
+
+          // Kaki pin mikrocip kiri & kanan
+          ctx.strokeStyle = "#3b2414";
+          ctx.lineWidth = 3;
+          [-10, 0, 10].forEach((py) => {
+            ctx.beginPath();
+            ctx.moveTo(-c.w * 0.5 - 6, py);
+            ctx.lineTo(-c.w * 0.5, py);
+            ctx.moveTo(c.w * 0.5, py);
+            ctx.lineTo(c.w * 0.5 + 6, py);
+            ctx.stroke();
+          });
+
+          // Kotak Cip Data
+          // Bayang bawah kartun
+          ctx.fillStyle = isTarget ? "#c26b00" : "#d4b483";
+          roundRectPath(ctx, -c.w * 0.5, -c.h * 0.5 + 5, c.w, c.h, 12);
+          ctx.fill();
+          ctx.fillStyle = isTarget ? "#fff3c4" : "#ffffff";
+          ctx.strokeStyle = isTarget ? "#f4a300" : "#3b2414";
+          ctx.lineWidth = isTarget ? 4 : 3;
+
+          roundRectPath(ctx, -c.w * 0.5, -c.h * 0.5, c.w, c.h, 12);
+          ctx.fill();
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+
+          // Retikel Sasaran Aktif (supaya pelajar jelas cip mana sedang disasarkan laser!)
+          if (isTarget) {
+            const pulse = 3 + Math.sin(globalClock * 8) * 2;
+            const rw = c.w * 0.5 + pulse + 4;
+            const rh = c.h * 0.5 + pulse + 4;
+            ctx.strokeStyle = "#e9504f";
+            ctx.lineWidth = 3;
+            const corner = 8;
+
+            // Bucu retikel kuning keemasan
+            ctx.beginPath();
+            ctx.moveTo(-rw, -rh + corner); ctx.lineTo(-rw, -rh); ctx.lineTo(-rw + corner, -rh);
+            ctx.moveTo(rw - corner, -rh); ctx.lineTo(rw, -rh); ctx.lineTo(rw, -rh + corner);
+            ctx.moveTo(-rw, rh - corner); ctx.lineTo(-rw, rh); ctx.lineTo(-rw + corner, rh);
+            ctx.moveTo(rw - corner, rh); ctx.lineTo(rw, rh); ctx.lineTo(rw, rh - corner);
+            ctx.stroke();
+
+            // Label kecil "SASARAN"
+            ctx.font = "700 12px Fredoka, Arial, sans-serif";
+            ctx.textAlign = "center";
+            ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff"; ctx.lineJoin = "round";
+            ctx.strokeText("▼ SASARAN ▼", 0, -c.h * 0.5 - 9);
+            ctx.fillStyle = "#e9504f";
+            ctx.fillText("▼ SASARAN ▼", 0, -c.h * 0.5 - 9);
+          }
+
+          // Teks Kod C pada Cip
+          ctx.fillStyle = "#3b2414";
+          ctx.font = `800 ${c.text.length > 14 ? 13 : 15}px Consolas, "Courier New", monospace`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(c.text, 0, 1);
+
+          ctx.restore();
+        });
+      }
+
+      function drawLasers() {
+        lasers.forEach((l) => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, l.alpha);
+          ctx.strokeStyle = l.color;
+          ctx.lineWidth = 7;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+
+          // Pancaran dari antena C-Bot ke Cip, kemudian ditarik terus ke Gate pilihan!
+          ctx.beginPath();
+          ctx.moveTo(l.x1, l.y1);
+          ctx.lineTo(l.cx, l.cy);
+          ctx.lineTo(l.x2, l.y2);
+          ctx.stroke();
+
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.restore();
+        });
+      }
+
+      function drawParticlesAndPopTexts() {
+        particles.forEach((p) => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        popTexts.forEach((pt) => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, pt.alpha);
+          ctx.font = "700 18px Fredoka, Arial, sans-serif";
+          ctx.textAlign = "center";
+          ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = "#ffffff";
+          ctx.strokeText(pt.text, pt.x, pt.y);
+          ctx.fillStyle = pt.color;
+          ctx.fillText(pt.text, pt.x, pt.y);
+          ctx.restore();
+        });
+      }
+
+      // Fungsi pembantu melukis segi empat tepat berbucu bulat serasi semua pelayar
+      function roundRectPath(context, x, y, w, h, r) {
+        context.beginPath();
+        context.moveTo(x + r, y);
+        context.lineTo(x + w - r, y);
+        context.quadraticCurveTo(x + w, y, x + w, y + r);
+        context.lineTo(x + w, y + h - r);
+        context.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        context.lineTo(x + r, y + h);
+        context.quadraticCurveTo(x, y + h, x, y + h - r);
+        context.lineTo(x, y + r);
+        context.quadraticCurveTo(x, y, x + r, y);
+        context.closePath();
+      }
+
+      /* ----------------------------------------------------------------------
+         9. PENGENDALI ACARA (SENTUHAN, KLIK & PAPAN KEKUNCI)
+         ---------------------------------------------------------------------- */
+      gateBtns.forEach((btn, idx) => {
+        btn.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          audio.init();
+          handleGateInput(idx);
+        });
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (state === "PLAYING") {
+          if (e.key === "1" || e.key === "a" || e.key === "A" || e.key === "ArrowLeft") {
+            e.preventDefault();
+            handleGateInput(0);
+          } else if (e.key === "2" || e.key === "s" || e.key === "S" || e.key === "ArrowDown") {
+            e.preventDefault();
+            handleGateInput(1);
+          } else if (e.key === "3" || e.key === "d" || e.key === "D" || e.key === "ArrowRight") {
+            e.preventDefault();
+            handleGateInput(2);
+          } else if (e.code === "Space") {
+            e.preventDefault();
+            activateSlowMo();
+          }
+        } else if (state === "BRIEFING" && (e.code === "Enter" || e.code === "Space")) {
+          e.preventDefault();
+          beginLevelPlay();
+        }
+      });
+
+      slowmoBtn.addEventListener("click", activateSlowMo);
+
+      soundToggleBtn.addEventListener("click", () => {
+        const isMuted = audio.toggle();
+        soundToggleBtn.textContent = isMuted ? "🔇" : "🔊";
+      });
+
+      menuReturnBtn.addEventListener("click", () => {
+        state = "MENU";
+        topHud.classList.add("hidden");
+        gateControls.classList.add("hidden");
+        briefingModal.classList.add("hidden");
+        resultModal.classList.add("hidden");
+        hideToast();
+        loadProgress();
+        menuModal.classList.remove("hidden");
+      });
+
+      // Tab Menu Utama
+      tabCampaign.addEventListener("click", () => {
+        tabCampaign.classList.add("active");
+        tabPractice.classList.remove("active");
+        panelCampaign.classList.remove("hidden");
+        panelPractice.classList.add("hidden");
+      });
+
+      tabPractice.addEventListener("click", () => {
+        tabPractice.classList.add("active");
+        tabCampaign.classList.remove("active");
+        panelPractice.classList.remove("hidden");
+        panelCampaign.classList.add("hidden");
+      });
+
+      startCampaignBtn.addEventListener("click", () => {
+        if (!pemainOk()) return;
+        audio.init();
+        startSession(0, false);
+      });
+
+      launchLevelBtn.addEventListener("click", () => {
+        audio.init();
+        beginLevelPlay();
+      });
+
+      resultMenuBtn.addEventListener("click", () => {
+        resultModal.classList.add("hidden");
+        state = "MENU";
+        loadProgress();
+        menuModal.classList.remove("hidden");
+      });
+
+      window.addEventListener("resize", resizeCanvas);
+
+      /* ----------------------------------------------------------------------
+         10. GELUNG ANIMASI UTAMA
+         ---------------------------------------------------------------------- */
+      let lastTime = 0;
+      function loop(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+        lastTime = timestamp;
+
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener("load", () => {
+        loadProgress();
+        renderPracticeList();
+        resizeCanvas();
+        requestAnimationFrame(loop);
+      });
+    })();
+
+    /* Tema cerah / gelap — dikongsi dengan semua game (localStorage "cgame-tema") */
+    function temaSet(t) {
+      document.body.classList.toggle("dark", t === "dark");
+      document.querySelectorAll("[data-tema]").forEach(b => b.classList.toggle("on", b.dataset.tema === t));
+      try { localStorage.setItem("cgame-tema", t); } catch (e) {}
+    }
+    document.querySelectorAll("[data-tema]").forEach(b => b.onclick = () => temaSet(b.dataset.tema));
+    (function () { let t = null; try { t = localStorage.getItem("cgame-tema"); } catch (e) {} temaSet(t || "light"); })();
+    (function () { try {
+      document.getElementById("inNama").value = localStorage.getItem("cgame-nama") || "";
+      document.getElementById("inKelas").value = localStorage.getItem("cgame-kelas") || "";
+    } catch (e) {} })();
+    document.getElementById("inKelas").addEventListener("input", e => { const v = e.target.value.toUpperCase().replace(/\s+/g, ""); if (v !== e.target.value) e.target.value = v; });
+    function pasangHub(url) { document.querySelectorAll("[data-hub]").forEach(a => { a.href = url; a.target = "_top"; a.style.display = "block"; }); }
+  </script>
+<script>pasangHub("./");</script>
+</body>
+</html>
